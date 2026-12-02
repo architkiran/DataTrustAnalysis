@@ -60,9 +60,8 @@ def parse_submissions(body: dict):
 
 def parse_facts(body: dict):
     """Yield fact rows for the tracked tags in USD."""
-    rows, shape = [], set(body.keys())
+    rows, shape = [], set(body.keys())  # shape is the stable top level only; taxonomies vary by company
     for taxonomy, tags in body.get("facts", {}).items():
-        shape.add(f"facts.{taxonomy}")
         for tag, spec in tags.items():
             if taxonomy != "us-gaap" or tag not in FACT_TAGS:
                 continue

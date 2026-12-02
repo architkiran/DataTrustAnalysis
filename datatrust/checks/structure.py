@@ -66,16 +66,23 @@ def schema_drift(c: Ctx) -> list[Outcome]:
     return outs
 
 
-def _response_shape(c: Ctx) -> Outcome:
+def _response_shape(c: Ctx, history: int = 20) -> Outcome:
+    """Flag keys that are new compared with everything seen recently, or keys that every recent response had but the
+    latest lacks. Comparing against a window (not just the previous pull) avoids false alarms when different
+    entities share an endpoint."""
     changes = {}
     for ep in c.conn.execute("SELECT DISTINCT endpoint FROM dq.response_shapes WHERE source=%s",
                              (c.contract["source"],)).fetchall():
         rows = c.conn.execute(
-            "SELECT keys FROM dq.response_shapes WHERE source=%s AND endpoint=%s ORDER BY captured_at DESC LIMIT 2",
-            (c.contract["source"], ep["endpoint"])).fetchall()
-        if len(rows) == 2 and rows[0]["keys"] != rows[1]["keys"]:
-            new, old = set(rows[0]["keys"]), set(rows[1]["keys"])
-            changes[ep["endpoint"]] = {"added": sorted(new - old), "removed": sorted(old - new)}
+            "SELECT keys FROM dq.response_shapes WHERE source=%s AND endpoint=%s ORDER BY captured_at DESC, ctid DESC LIMIT %s",
+            (c.contract["source"], ep["endpoint"], history + 1)).fetchall()
+        if len(rows) < 2:
+            continue
+        latest, prior = set(rows[0]["keys"]), [set(r["keys"]) for r in rows[1:]]
+        added = latest - set.union(*prior)
+        removed = set.intersection(*prior) - latest
+        if added or removed:
+            changes[ep["endpoint"]] = {"added": sorted(added), "removed": sorted(removed)}
     return c.out("response_shape_drift", not changes, len(changes), "API response keys unchanged", changes=changes)
 
 
