@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Untouched public data loaded by the Python collectors.
+    tables:
+      - name: ecb_fx_rates
+      - name: treasury_debt_to_penny
+      - name: treasury_fx_rates
+      - name: sec_companies
+      - name: sec_filings
+      - name: sec_company_facts

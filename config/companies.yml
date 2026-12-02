@@ -1,0 +1,40 @@
+# Default company universe (tickers resolve to CIKs at runtime via SEC company_tickers.json).
+# Replace with the universe from the Corporate Financial Intelligence Dashboard if it differs.
+tickers:
+  # fintech and banks
+  - JPM
+  - BAC
+  - WFC
+  - GS
+  - MS
+  - C
+  - V
+  - MA
+  - AXP
+  - BLK
+  - SCHW
+  - PYPL
+  - COF
+  - FIS
+  - FI
+  # tech
+  - AAPL
+  - MSFT
+  - GOOGL
+  - AMZN
+  - META
+  - NVDA
+  - ORCL
+  - CRM
+  - ADBE
+  - INTC
+  - CSCO
+  - IBM
+  # manufacturing and industrials
+  - CAT
+  - DE
+  - GE
+  - HON
+  - MMM
+  - BA
+  - LMT

@@ -1,0 +1,75 @@
+# Data contracts, seeded into dq.table_owners. schedule_type drives calendar-aware freshness.
+tables:
+  - table_name: ecb_fx_rates
+    owner: data-platform:fx
+    source: ecb
+    schedule_type: ecb_target
+    max_lag_days: 0
+    time_column: rate_date
+    group_column: currency
+    min_rows: 100
+    required_columns: {rate_date: date, currency: text, rate: numeric, loaded_at: timestamp with time zone}
+    key_columns: [rate_date, currency]
+    null_columns: [rate]
+    drift_column: rate
+    checks: [freshness, gaps, volume, schema_drift, null_rate, uniqueness, drift, fx_crosscheck]
+
+  - table_name: treasury_debt_to_penny
+    owner: data-platform:rates
+    source: treasury
+    schedule_type: us_business_day
+    max_lag_days: 1
+    time_column: record_date
+    min_rows: 100
+    required_columns: {record_date: date, debt_held_public_amt: numeric, intragov_hold_amt: numeric, tot_pub_debt_out_amt: numeric, loaded_at: timestamp with time zone}
+    key_columns: [record_date]
+    null_columns: [tot_pub_debt_out_amt]
+    drift_column: tot_pub_debt_out_amt
+    checks: [freshness, gaps, volume, schema_drift, null_rate, uniqueness, drift]
+
+  - table_name: treasury_fx_rates
+    owner: data-platform:rates
+    source: treasury
+    schedule_type: quarterly
+    max_lag_days: 135
+    time_column: record_date
+    min_rows: 100
+    required_columns: {record_date: date, country: text, currency: text, country_currency_desc: text, exchange_rate: numeric, effective_date: date, loaded_at: timestamp with time zone}
+    key_columns: [record_date, country_currency_desc, effective_date]
+    null_columns: [exchange_rate]
+    checks: [freshness, schema_drift, null_rate, uniqueness, revision]
+
+  - table_name: sec_companies
+    owner: data-platform:filings
+    source: sec
+    schedule_type: sec_cadence
+    max_lag_days: 1.5
+    min_rows: 10
+    required_columns: {cik: text, ticker: text, name: text, loaded_at: timestamp with time zone}
+    key_columns: [cik]
+    null_columns: [ticker]
+    checks: [freshness, volume, schema_drift, null_rate, uniqueness]
+
+  - table_name: sec_filings
+    owner: data-platform:filings
+    source: sec
+    schedule_type: sec_cadence
+    max_lag_days: 1.5
+    time_column: filing_date
+    min_rows: 100
+    required_columns: {cik: text, accession_number: text, form: text, filing_date: date, report_date: date, primary_document: text, loaded_at: timestamp with time zone}
+    key_columns: [cik, accession_number]
+    null_columns: [form, filing_date]
+    checks: [freshness, filing_cadence, volume, schema_drift, null_rate, uniqueness]
+
+  - table_name: sec_company_facts
+    owner: data-platform:filings
+    source: sec
+    schedule_type: sec_cadence
+    max_lag_days: 1.5
+    time_column: filed
+    min_rows: 1000
+    required_columns: {cik: text, taxonomy: text, tag: text, unit: text, period_start: date, period_end: date, val: numeric, accn: text, fy: integer, fp: text, form: text, filed: date, loaded_at: timestamp with time zone}
+    key_columns: [cik, taxonomy, tag, unit, period_start, period_end, accn]
+    null_columns: [val, filed]
+    checks: [freshness, volume, schema_drift, null_rate, uniqueness, revision]

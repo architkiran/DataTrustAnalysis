@@ -1,0 +1,59 @@
+{
+  "_label": "EXAMPLE OUTPUT from synthetic test fixtures, shown only to illustrate the incident format. Not a measured result.",
+  "trial": {
+    "fault_type": "scaled_values",
+    "detected": true,
+    "checks_fired": [
+      "drift"
+    ],
+    "blast_radius_assets": [
+      "stg_ecb_fx_rates",
+      "fct_fx_crosscheck",
+      "fct_fx_daily",
+      "fx_monitor"
+    ],
+    "severity": "medium"
+  },
+  "incident": {
+    "target_schema": "sandbox",
+    "root_cause_table": "ecb_fx_rates",
+    "severity": "medium",
+    "title": "sandbox.ecb_fx_rates: drift failed",
+    "likely_cause": "Abrupt value change, possible unit or scale error: [{\"group\": \"AUD\", \"date\": \"2026-11-27\", \"change_pct\": 9924.86, \"limit_pct\": 5.0}, {\"group\": \"BRL\", \"date\": \"2026-11-27\", \"change_pct\": 9956.58, \"limit_pct\": 5.0}]",
+    "owner": "data-platform:fx",
+    "affected_assets": [
+      {
+        "id": "model.datatrust.stg_ecb_fx_rates",
+        "name": "stg_ecb_fx_rates",
+        "type": "model",
+        "depth": 1,
+        "label": "stg_ecb_fx_rates",
+        "owner": null
+      },
+      {
+        "id": "model.datatrust.fct_fx_crosscheck",
+        "name": "fct_fx_crosscheck",
+        "type": "model",
+        "depth": 2,
+        "label": "fct_fx_crosscheck",
+        "owner": null
+      },
+      {
+        "id": "model.datatrust.fct_fx_daily",
+        "name": "fct_fx_daily",
+        "type": "model",
+        "depth": 2,
+        "label": "fct_fx_daily",
+        "owner": null
+      },
+      {
+        "id": "exposure.datatrust.fx_monitor",
+        "name": "fx_monitor",
+        "type": "exposure",
+        "depth": 3,
+        "label": "FX Monitor",
+        "owner": "Archit Kiran Kumar"
+      }
+    ]
+  }
+}

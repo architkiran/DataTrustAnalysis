@@ -1,0 +1,21 @@
+name: datatrust
+version: "1.0.0"
+config-version: 2
+profile: datatrust
+model-paths: ["models"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  datatrust:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  datatrust:
+    +schema: staging

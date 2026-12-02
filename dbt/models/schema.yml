@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_ecb_fx_rates
+    columns:
+      - name: rate_date
+        tests: [not_null]
+      - name: currency
+        tests: [not_null]
+      - name: rate
+        tests: [not_null]
+  - name: stg_treasury_debt
+    columns:
+      - name: record_date
+        tests: [unique, not_null]
+  - name: stg_treasury_fx_rates
+    columns:
+      - name: country_currency_desc
+        tests: [not_null]
+  - name: stg_sec_companies
+    columns:
+      - name: cik
+        tests: [unique, not_null]
+  - name: stg_sec_filings
+    columns:
+      - name: accession_number
+        tests: [not_null]
+  - name: stg_sec_facts
+    columns:
+      - name: cik
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_sec_companies')", field: cik}
+  - name: fct_fx_daily
+    columns:
+      - name: usd_per_unit
+        tests: [not_null]
+  - name: fct_company_financials_usd
+    columns:
+      - name: ticker
+        tests: [not_null]
+  - name: dashboard_company_summary
+    columns:
+      - name: ticker
+        tests: [unique, not_null]

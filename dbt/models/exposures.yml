@@ -1,0 +1,29 @@
+version: 2
+
+exposures:
+  - name: corporate_financial_intelligence_dashboard
+    label: Corporate Financial Intelligence Dashboard
+    type: dashboard
+    maturity: medium
+    description: Planned consumer of company financials from this layer.
+    owner: {name: Archit Kiran Kumar}
+    depends_on:
+      - ref('dashboard_company_summary')
+      - ref('fct_company_financials_usd')
+  - name: fx_monitor
+    label: FX Monitor
+    type: dashboard
+    maturity: low
+    description: FX rates and the ECB versus Treasury cross check.
+    owner: {name: Archit Kiran Kumar}
+    depends_on:
+      - ref('fct_fx_daily')
+      - ref('fct_fx_crosscheck')
+  - name: us_debt_tracker
+    label: US Debt Tracker
+    type: dashboard
+    maturity: low
+    description: Daily US public debt outstanding.
+    owner: {name: Archit Kiran Kumar}
+    depends_on:
+      - ref('fct_treasury_debt_daily')

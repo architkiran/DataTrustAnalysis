@@ -1,0 +1,48 @@
+# One command for anyone who clones the repo:  cp .env.example .env && docker compose up --build
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-trust}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-datatrust}
+  volumes:
+    - dbt_target:/app/dbt/target
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: datatrust-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trust}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-datatrust}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trust} -d ${POSTGRES_DB:-datatrust}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  collector:
+    <<: *app
+    container_name: datatrust-collector
+    restart: unless-stopped
+    command: ["python", "-m", "datatrust.jobs", "scheduler"]
+
+  api:
+    <<: *app
+    container_name: datatrust-api
+    restart: unless-stopped
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
+  dbt_target:
