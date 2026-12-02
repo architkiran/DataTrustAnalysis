@@ -108,10 +108,18 @@ def collect_company(conn, fetcher, cik: str) -> dict:
     return {"filings_new": new_f, "facts_new": new_x}
 
 
-def collect(conn, fetcher, tickers: list[str]) -> dict:
+def collect(conn, fetcher, tickers: list[str], skip_recent_minutes: int = 1435) -> dict:
+    """Collect every company, skipping those already pulled successfully within the window, so an
+    interrupted run resumes where it stopped instead of being skipped or restarted."""
     ciks = resolve_companies(conn, fetcher, tickers)
-    totals = {"companies": 0, "failed": 0, "filings_new": 0, "facts_new": 0}
+    done = {r["endpoint"] for r in conn.execute(
+        "SELECT DISTINCT endpoint FROM dq.ingestion_log WHERE source=%s AND status='success' "
+        "AND started_at > now() - make_interval(mins => %s)", (SOURCE, skip_recent_minutes)).fetchall()}
+    totals = {"companies": 0, "failed": 0, "skipped": 0, "filings_new": 0, "facts_new": 0}
     for t, cik in ciks.items():
+        if SUBMISSIONS_URL.format(cik=cik) in done and FACTS_URL.format(cik=cik) in done:
+            totals["skipped"] += 1
+            continue
         try:
             r = collect_company(conn, fetcher, cik)
             totals["companies"] += 1

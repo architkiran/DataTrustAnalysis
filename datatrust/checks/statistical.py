@@ -61,7 +61,7 @@ def revision(c: Ctx, lookback_days: int = 14) -> list[Outcome]:
             SELECT country_currency_desc AS cik, record_date AS period_end, min(exchange_rate) AS lo,
                    max(exchange_rate) AS hi, count(*) AS filings
             FROM {t} GROUP BY country_currency_desc, record_date
-            HAVING count(DISTINCT exchange_rate) > 1 AND max(loaded_at)::date >= %s""").format(t=c.ident)
+            HAVING count(DISTINCT exchange_rate) > 1 AND max(effective_date) >= %s""").format(t=c.ident)
         what = "amended Treasury exchange rates"
     else:
         raise ValueError(f"revision check not defined for {c.table}")

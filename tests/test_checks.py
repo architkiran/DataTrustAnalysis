@@ -102,3 +102,24 @@ def test_sec_freshness_and_filing_cadence(seeded):
     seeded.execute("UPDATE raw.sec_filings SET filing_date = filing_date - 400 WHERE cik='0000001000'")
     o = run(seeded, "sec_filings", "filing_cadence")[0]
     assert not o.passed and o.detail["late"] == ["TST0"]
+
+
+def test_treasury_amendment_detected_only_when_recent(seeded):
+    assert run(seeded, "treasury_fx_rates", "revision")[0].passed
+    seeded.execute("""INSERT INTO raw.treasury_fx_rates (record_date, country, currency, country_currency_desc, exchange_rate, effective_date)
+                      SELECT record_date, country, currency, country_currency_desc, exchange_rate * 1.2, %s
+                      FROM raw.treasury_fx_rates WHERE record_date='2026-09-30' LIMIT 1""", (NOW.date(),))
+    assert not run(seeded, "treasury_fx_rates", "revision")[0].passed
+    seeded.execute("UPDATE raw.treasury_fx_rates SET effective_date='2026-03-01' WHERE effective_date=%s", (NOW.date(),))
+    assert run(seeded, "treasury_fx_rates", "revision")[0].passed       # old amendments (for example a backfill) do not alarm
+
+
+def test_sec_collect_resumes_and_skips_done_companies(conn):
+    from tests.test_collectors import FakeFetcher
+    from datatrust.collectors import sec
+    tick = {"0": {"cik_str": 1, "ticker": "AAA", "title": "A"}, "1": {"cik_str": 2, "ticker": "BBB", "title": "B"}}
+    subs = {"filings": {"recent": {"accessionNumber": [], "filingDate": [], "reportDate": [], "form": [], "primaryDocument": []}}}
+    f = FakeFetcher({"company_tickers": tick, "submissions": subs, "companyfacts": {"facts": {}}})
+    assert sec.collect(conn, f, ["AAA", "BBB"])["companies"] == 2
+    r = sec.collect(conn, f, ["AAA", "BBB"])
+    assert r["companies"] == 0 and r["skipped"] == 2

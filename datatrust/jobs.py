@@ -114,8 +114,14 @@ def run_due() -> dict:
             row = conn.execute(
                 "SELECT max(started_at) > now() - make_interval(mins => %s) AS fresh FROM dq.ingestion_log "
                 "WHERE source=%s AND endpoint LIKE %s AND status='success'", (minutes, source, pattern)).fetchone()
+            if name == "sec":  # complete only when every company in the universe was pulled recently
+                done = conn.execute(
+                    "SELECT count(DISTINCT endpoint) AS n FROM dq.ingestion_log WHERE source='sec' AND status='success' "
+                    "AND endpoint LIKE '%%companyfacts%%' AND started_at > now() - make_interval(mins => %s)", (minutes,)).fetchone()["n"]
+                row = {"fresh": done >= len(sec.load_universe(ROOT / "config" / "companies.yml"))}
             if row["fresh"]:
                 out[name] = "skipped (recent)"
+                print(name, out[name], flush=True)
                 continue
             try:
                 out[name] = JOBS[name](conn)
