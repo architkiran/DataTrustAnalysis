@@ -4,6 +4,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from datetime import date
 
+from ..bulk import bulk_insert
 from .base import ingestion_run, record_shape, store_response
 
 SOURCE = "ecb"
@@ -35,14 +36,7 @@ def parse_ecb_xml(text: str | bytes):
 
 
 def load_rates(conn, rows) -> int:
-    inserted = 0
-    with conn.transaction():
-        for r in rows:
-            cur = conn.execute(
-                "INSERT INTO raw.ecb_fx_rates (rate_date, currency, rate) VALUES (%s,%s,%s) "
-                "ON CONFLICT (rate_date, currency) DO NOTHING", r)
-            inserted += cur.rowcount
-    return inserted
+    return bulk_insert(conn, "raw.ecb_fx_rates", ["rate_date", "currency", "rate"], rows, "rate_date, currency")
 
 
 def collect(conn, fetcher, which: str = "hist90") -> dict:

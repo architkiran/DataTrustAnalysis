@@ -121,6 +121,7 @@ def run_due() -> dict:
                 out[name] = JOBS[name](conn)
             except Exception as e:  # noqa: BLE001
                 out[name] = {"error": f"{type(e).__name__}: {e}"}
+            print(name, out[name], flush=True)
         out["dbt"] = job_dbt(conn) if datetime.now(timezone.utc).hour % 6 == 0 else job_dbt_parse(conn)
         out["checks"] = job_checks(conn)
     return out

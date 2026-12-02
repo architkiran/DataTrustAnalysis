@@ -5,6 +5,7 @@ import pathlib
 
 import yaml
 
+from ..bulk import bulk_insert
 from .base import ingestion_run, record_shape, store_response
 
 SOURCE = "sec"
@@ -86,12 +87,10 @@ def collect_company(conn, fetcher, cik: str) -> dict:
         store_response(conn, SOURCE, "submissions", {"cik": cik}, 200, res.response.content, parsed=None)
         record_shape(conn, SOURCE, "submissions", shape)
         run.rows = len(rows)
-        with conn.transaction():
-            for acc, form, fdate, rdate, doc in rows:
-                new_f += conn.execute(
-                    """INSERT INTO raw.sec_filings (cik, accession_number, form, filing_date, report_date, primary_document)
-                       VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (cik, accession_number) DO NOTHING""",
-                    (cik, acc, form, fdate, rdate, doc)).rowcount
+        new_f = bulk_insert(conn, "raw.sec_filings",
+                            ["cik", "accession_number", "form", "filing_date", "report_date", "primary_document"],
+                            [(cik, acc, form, fdate, rdate, doc) for acc, form, fdate, rdate, doc in rows],
+                            "cik, accession_number")
         run.rows_new = new_f
     url = FACTS_URL.format(cik=cik)
     with ingestion_run(conn, SOURCE, url) as run:
@@ -102,14 +101,9 @@ def collect_company(conn, fetcher, cik: str) -> dict:
         store_response(conn, SOURCE, "companyfacts", {"cik": cik}, 200, res.response.content, parsed=None)
         record_shape(conn, SOURCE, "companyfacts", shape)
         run.rows = len(rows)
-        with conn.transaction():
-            for r in rows:
-                new_x += conn.execute(
-                    """INSERT INTO raw.sec_company_facts
-                       (cik, taxonomy, tag, unit, period_start, period_end, val, accn, fy, fp, form, filed)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                       ON CONFLICT (cik, taxonomy, tag, unit, period_start, period_end, accn) DO NOTHING""",
-                    (cik, *r)).rowcount
+        new_x = bulk_insert(conn, "raw.sec_company_facts",
+                            ["cik", "taxonomy", "tag", "unit", "period_start", "period_end", "val", "accn", "fy", "fp", "form", "filed"],
+                            [(cik, *r) for r in rows], "cik, taxonomy, tag, unit, period_start, period_end, accn")
         run.rows_new = new_x
     return {"filings_new": new_f, "facts_new": new_x}
 
@@ -123,6 +117,7 @@ def collect(conn, fetcher, tickers: list[str]) -> dict:
             totals["companies"] += 1
             totals["filings_new"] += r["filings_new"]
             totals["facts_new"] += r["facts_new"]
+            print(f"sec {t}: {r}", flush=True)
         except Exception:  # noqa: BLE001  (already logged in dq.ingestion_log)
             totals["failed"] += 1
     return totals

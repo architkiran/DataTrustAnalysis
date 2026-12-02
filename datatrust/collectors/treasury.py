@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from ..bulk import bulk_insert
 from .base import clean, ingestion_run, record_shape, store_response
 
 SOURCE = "treasury"
@@ -43,33 +44,18 @@ def _since(conn, table: str, default: date, overlap_days: int) -> date:
 
 
 def load_debt(conn, data) -> int:
-    inserted = 0
-    with conn.transaction():
-        for r in data:
-            cur = conn.execute(
-                """INSERT INTO raw.treasury_debt_to_penny
-                   (record_date, debt_held_public_amt, intragov_hold_amt, tot_pub_debt_out_amt)
-                   VALUES (%s,%s,%s,%s) ON CONFLICT (record_date) DO NOTHING""",
-                (r["record_date"], clean(r.get("debt_held_public_amt")), clean(r.get("intragov_hold_amt")),
-                 clean(r.get("tot_pub_debt_out_amt"))))
-            inserted += cur.rowcount
-    return inserted
+    rows = [(r["record_date"], clean(r.get("debt_held_public_amt")), clean(r.get("intragov_hold_amt")),
+             clean(r.get("tot_pub_debt_out_amt"))) for r in data]
+    return bulk_insert(conn, "raw.treasury_debt_to_penny",
+                       ["record_date", "debt_held_public_amt", "intragov_hold_amt", "tot_pub_debt_out_amt"], rows, "record_date")
 
 
 def load_fx(conn, data) -> int:
-    inserted = 0
-    with conn.transaction():
-        for r in data:
-            cur = conn.execute(
-                """INSERT INTO raw.treasury_fx_rates
-                   (record_date, country, currency, country_currency_desc, exchange_rate, effective_date)
-                   VALUES (%s,%s,%s,%s,%s,%s)
-                   ON CONFLICT (record_date, country_currency_desc, effective_date) DO NOTHING""",
-                (r["record_date"], clean(r.get("country")), clean(r.get("currency")),
-                 r["country_currency_desc"], clean(r.get("exchange_rate")),
-                 r.get("effective_date") or r["record_date"]))
-            inserted += cur.rowcount
-    return inserted
+    rows = [(r["record_date"], clean(r.get("country")), clean(r.get("currency")), r["country_currency_desc"],
+             clean(r.get("exchange_rate")), r.get("effective_date") or r["record_date"]) for r in data]
+    return bulk_insert(conn, "raw.treasury_fx_rates",
+                       ["record_date", "country", "currency", "country_currency_desc", "exchange_rate", "effective_date"],
+                       rows, "record_date, country_currency_desc, effective_date")
 
 
 def collect_debt(conn, fetcher, backfill_from: date = date(2023, 1, 1)) -> dict:
